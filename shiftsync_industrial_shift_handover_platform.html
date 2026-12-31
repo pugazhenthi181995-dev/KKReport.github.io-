@@ -1,0 +1,1969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShiftSync — Industrial Shift Handover & Daily Report Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up { animation: fadeUp 0.25s ease-out; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- MOBILE PREVIEW TOGGLE (FLOATING) -->
+  <button id="mobilePreviewToggle" onclick="toggleMobileFrame()" class="fixed bottom-4 right-4 z-50 bg-slate-900 hover:bg-indigo-600 text-white text-xs font-bold px-3.5 py-2.5 rounded-full shadow-2xl border border-slate-700 flex items-center gap-1.5 transition" title="Toggle Phone Interface Preview">
+    <i data-lucide="smartphone" class="w-4 h-4"></i>
+    <span id="mobilePreviewLabel">Phone View</span>
+  </button>
+
+  <!-- APP SHELL WRAPPER FOR OPTIONAL MOBILE FRAME -->
+  <div id="appShell" class="w-full min-h-screen flex flex-col transition-all duration-300">
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: INITIAL LANDING SCREEN (TWO OPTIONS ONLY)                     -->
+  <!-- ===================================================================== -->
+  <div id="view-landing" class="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-white p-4 sm:p-6">
+    <div class="max-w-4xl w-full space-y-8 animate-fade-up">
+      <!-- Brand Header -->
+      <div class="text-center space-y-3">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-indigo-500 shadow-lg shadow-indigo-500/30 font-extrabold text-2xl">
+          S
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">ShiftSync</h1>
+        <p class="text-slate-300 text-sm sm:text-base max-w-xl mx-auto">
+          Industrial Shift Handover, Custom Checklists & Daily Reporting Platform
+        </p>
+        <p class="text-xs text-slate-400 font-mono">
+          Apex Facility Services &bull; Team Code: <span class="text-emerald-400 font-bold">APX-4821</span>
+        </p>
+      </div>
+
+      <!-- TWO MAIN LOGIN CARDS ONLY -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-2xl mx-auto">
+        <!-- Admin Login Card -->
+        <button onclick="openAuthModal('admin')" class="group text-left bg-white/10 hover:bg-white/15 border border-white/15 hover:border-indigo-400/60 backdrop-blur-md rounded-3xl p-6 sm:p-7 transition-all duration-200 shadow-xl hover:-translate-y-1">
+          <div class="w-12 h-12 rounded-2xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
+            <i data-lucide="shield-check" class="w-6 h-6"></i>
+          </div>
+          <h2 class="text-xl font-bold text-white mb-1.5">Admin Login</h2>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-5">
+            Create departments, sub-teams, common checklists & custom major work questions. Approve users and track 24h alerts.
+          </p>
+          <span class="inline-flex items-center gap-2 text-xs font-bold text-indigo-300 group-hover:text-white transition">
+            Enter Admin Portal <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </span>
+        </button>
+
+        <!-- User Login Card -->
+        <button onclick="openAuthModal('user')" class="group text-left bg-white/10 hover:bg-white/15 border border-white/15 hover:border-emerald-400/60 backdrop-blur-md rounded-3xl p-6 sm:p-7 transition-all duration-200 shadow-xl hover:-translate-y-1">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
+            <i data-lucide="hard-hat" class="w-6 h-6"></i>
+          </div>
+          <h2 class="text-xl font-bold text-white mb-1.5">User Login</h2>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-5">
+            Submit daily shift reports, mark Leave / Week Off, copy formatted WhatsApp summaries, or request to join a team.
+          </p>
+          <span class="inline-flex items-center gap-2 text-xs font-bold text-emerald-300 group-hover:text-white transition">
+            Enter User Portal <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </span>
+        </button>
+      </div>
+
+      <p class="text-center text-[11px] text-slate-500">
+        All data persists locally in your browser (localStorage). Reset demo data anytime inside Admin Portal.
+      </p>
+    </div>
+  </div>
+
+  <!-- AUTH MODAL (ADMIN / USER) -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white text-slate-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-fade-up">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="authModalTitle" class="text-lg font-bold">Sign In</h3>
+        <button onclick="closeAuthModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Admin Auth Body -->
+      <div id="authAdminBody" class="hidden space-y-4">
+        <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-3.5 text-xs text-indigo-800">
+          <strong>Company:</strong> Apex Facility Services<br />
+          <strong>Team Code:</strong> <span class="font-mono font-bold">APX-4821</span>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Admin Email</label>
+            <input type="email" id="adminEmailInput" value="admin@apexfacilities.com" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+            <input type="password" id="adminPassInput" value="admin123" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <button onclick="loginAsAdmin()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-sm transition flex items-center justify-center gap-2 shadow-md shadow-indigo-600/20">
+          <i data-lucide="log-in" class="w-4 h-4"></i> Enter as Admin
+        </button>
+      </div>
+
+      <!-- User Auth Body -->
+      <div id="authUserBody" class="hidden space-y-4">
+        <!-- Tabs -->
+        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+          <button id="userAuthTabLogin" onclick="switchUserAuthTab('login')" class="py-2 rounded-lg bg-white text-slate-900 shadow-sm transition">
+            Approved User
+          </button>
+          <button id="userAuthTabJoin" onclick="switchUserAuthTab('join')" class="py-2 rounded-lg text-slate-500 hover:text-slate-900 transition">
+            Request to Join
+          </button>
+        </div>
+
+        <!-- Existing Approved User Login -->
+        <div id="userLoginPane" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Registered Email ID *</label>
+            <input type="email" id="userEmailInput" required placeholder="ravi@apexfacilities.com" value="ravi@apexfacilities.com" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Select Staff Member</label>
+            <select id="approvedUserSelect" onchange="syncSelectedUserEmail()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white outline-none focus:ring-2 focus:ring-emerald-500"></select>
+          </div>
+          <button onclick="loginAsUser()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm transition flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20">
+            <i data-lucide="log-in" class="w-4 h-4"></i> Enter User Portal
+          </button>
+        </div>
+
+        <!-- Request to Join Form -->
+        <form id="userJoinPane" onsubmit="handleJoinRequest(event)" class="hidden space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
+            <input type="text" id="joinName" required placeholder="e.g. Karthik Raja" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Email ID (Mandatory) *</label>
+            <input type="email" id="joinEmail" required placeholder="karthik@apexfacilities.com" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Employee ID *</label>
+              <input type="text" id="joinEmpId" required placeholder="EMP-309" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Phone *</label>
+              <input type="text" id="joinPhone" required placeholder="9876543210" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Team Code *</label>
+              <input type="text" id="joinCode" required value="APX-4821" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono uppercase outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Department *</label>
+              <select id="joinDeptSelect" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm bg-white outline-none focus:ring-2 focus:ring-emerald-500"></select>
+            </div>
+          </div>
+          <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-sm transition">
+            Submit Join Request
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: ADMIN PORTAL                                                  -->
+  <!-- ===================================================================== -->
+  <div id="view-admin" class="hidden min-h-screen flex flex-col">
+    <!-- Admin Top Header -->
+    <header class="sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800 shadow-md">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-indigo-500 flex items-center justify-center font-extrabold text-base">S</div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-sm sm:text-base">Apex Facility Services</span>
+              <span class="text-[10px] font-bold uppercase bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 px-2 py-0.5 rounded-full">Admin</span>
+            </div>
+            <button onclick="copyText('APX-4821', 'Team Code APX-4821 copied!')" class="text-[11px] text-emerald-300 hover:text-emerald-200 font-mono flex items-center gap-1">
+              Code: APX-4821 <i data-lucide="copy" class="w-3 h-3"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- 24h Alert Bell -->
+          <button onclick="toggleAlertsDrawer()" class="relative p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition" title="24h Missing Report Alerts">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span id="adminBellBadge" class="hidden absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-bold w-4.5 h-4.5 px-1 rounded-full flex items-center justify-center">0</span>
+          </button>
+          <button onclick="logout()" class="text-xs font-semibold bg-slate-800 hover:bg-rose-600 text-white px-3 py-2 rounded-xl transition flex items-center gap-1.5">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Logout
+          </button>
+        </div>
+      </div>
+
+      <!-- Admin Nav Tabs -->
+      <div class="bg-slate-800/90 border-t border-slate-700/70">
+        <nav class="max-w-7xl mx-auto px-3 sm:px-6 flex items-center gap-1 overflow-x-auto no-scrollbar py-1.5 text-xs sm:text-sm">
+          <button data-atab="departments" onclick="switchAdminTab('departments')" class="atab-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition">
+            <i data-lucide="layout-grid" class="w-4 h-4"></i> Departments & Builder
+          </button>
+          <button data-atab="team" onclick="switchAdminTab('team')" class="atab-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition">
+            <i data-lucide="users" class="w-4 h-4"></i> Team Approvals & Attendance
+            <span id="adminJoinBadge" class="hidden bg-rose-500 text-white text-[10px] font-bold px-1.5 rounded-full">0</span>
+          </button>
+          <button data-atab="reports" onclick="switchAdminTab('reports')" class="atab-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition">
+            <i data-lucide="clipboard-list" class="w-4 h-4"></i> Reports & Handover Queue
+            <span id="adminReportsBadge" class="hidden bg-amber-400 text-slate-950 text-[10px] font-bold px-1.5 rounded-full">0</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- 24h Alert Banner / Drawer -->
+    <div id="adminAlertsBanner" class="hidden bg-rose-50 border-b border-rose-200 px-3 sm:px-6 py-2.5">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-rose-900">
+        <div class="flex items-center gap-2">
+          <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600 shrink-0"></i>
+          <span id="adminAlertsSummary" class="font-semibold"></span>
+        </div>
+        <button onclick="switchAdminTab('team')" class="font-bold underline hover:text-rose-700">View 24h Compliance</button>
+      </div>
+    </div>
+
+    <!-- Admin Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 space-y-5">
+
+      <!-- ADMIN TAB 1: DEPARTMENTS & BUILDER -->
+      <section id="atab-departments" class="atab-panel space-y-5 animate-fade-up">
+        <!-- Department List View -->
+        <div id="deptListView" class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">Departments Setup</h2>
+              <p class="text-xs sm:text-sm text-slate-500">Create departments and click any card to configure Sub-Teams, Common Works, and Major Work Questions.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="resetDemoData()" class="text-xs font-semibold text-slate-500 hover:text-rose-600 px-3 py-2 rounded-xl hover:bg-rose-50 transition">
+                Reset Demo
+              </button>
+              <button onclick="openCreateDeptModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-md shadow-indigo-600/20 flex items-center gap-1.5 transition">
+                <i data-lucide="plus" class="w-4 h-4"></i> Create Department
+              </button>
+            </div>
+          </div>
+
+          <div id="departmentsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- Department Builder Workspace -->
+        <div id="deptBuilderView" class="hidden space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <div class="flex items-center gap-3">
+              <button onclick="closeDeptBuilder()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+              </button>
+              <div>
+                <p class="text-[11px] font-semibold text-indigo-600 uppercase tracking-wide">Department Builder Workspace</p>
+                <h2 id="builderDeptName" class="text-lg sm:text-xl font-bold text-slate-900">Electrical</h2>
+              </div>
+            </div>
+            <button onclick="deleteCurrentDept()" class="text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 px-3 py-2 rounded-xl transition flex items-center gap-1.5">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete Dept
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- Section 1: Sub-Teams -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center"><i data-lucide="git-branch" class="w-4 h-4"></i></span>
+                  1. Sub-Teams
+                </h3>
+                <span id="builderSubTeamCount" class="text-[11px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">0</span>
+              </div>
+              <div class="flex gap-2">
+                <input type="text" id="newSubTeamInput" placeholder="e.g. HT Panel, DG Room, Washroom A" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+                <button onclick="addSubTeam()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 rounded-xl transition">Add</button>
+              </div>
+              <div id="builderSubTeamsList" class="flex flex-wrap gap-2 pt-1"></div>
+            </div>
+
+            <!-- Section 2: Common Works Checklist -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="check-square" class="w-4 h-4"></i></span>
+                  2. Common Works (Checklist)
+                </h3>
+                <span id="builderCommonCount" class="text-[11px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">0</span>
+              </div>
+              <p class="text-[11px] text-slate-500">Shown to users as <strong>Completed / Follow-up / N/A</strong> toggles.</p>
+              <div class="flex gap-2">
+                <input type="text" id="newCommonWorkInput" placeholder="e.g. Check LT Panel voltage & temperature" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+                <button onclick="addCommonWork()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 rounded-xl transition">Add</button>
+              </div>
+              <ul id="builderCommonWorksList" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden max-h-56 overflow-y-auto"></ul>
+            </div>
+          </div>
+
+          <!-- Section 3: Major Work Custom Question Builder -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="list-plus" class="w-4 h-4"></i></span>
+                  3. Major Work Custom Question Builder
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">Dynamically define every question staff must answer when logging a Major Work entry.</p>
+              </div>
+              <span id="builderQuestionCount" class="text-xs font-bold bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">0 Questions</span>
+            </div>
+
+            <!-- Add Question Form -->
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
+              <div class="md:col-span-4">
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Question Label *</label>
+                <input type="text" id="newQLabel" placeholder="e.g. Stock Available? / Remarks" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div class="md:col-span-3">
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Field Type</label>
+                <select id="newQType" onchange="toggleQOptionsInput()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="Text">Text</option>
+                  <option value="Textarea">Textarea</option>
+                  <option value="Date/Time">Date/Time</option>
+                  <option value="Dropdown">Dropdown</option>
+                  <option value="Yes/No">Yes/No</option>
+                  <option value="Number">Number</option>
+                </select>
+              </div>
+              <div class="md:col-span-3" id="newQOptionsWrap">
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Options (comma-separated)</label>
+                <input type="text" id="newQOptions" disabled placeholder="Only for Dropdown" class="w-full rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-xs sm:text-sm outline-none disabled:opacity-60" />
+              </div>
+              <div class="md:col-span-2">
+                <button onclick="addMajorQuestion()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold py-2 px-3 rounded-xl transition flex items-center justify-center gap-1">
+                  <i data-lucide="plus" class="w-4 h-4"></i> Add
+                </button>
+              </div>
+            </div>
+
+            <!-- Question List -->
+            <div id="builderQuestionsList" class="space-y-2"></div>
+          </div>
+
+          <!-- Section 4: Final Shift Summary (Yes/No Checks) Builder -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center"><i data-lucide="shield-alert" class="w-4 h-4"></i></span>
+                  4. Final Shift Summary (Yes/No Checks)
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">If staff selects <strong>Yes</strong>, a required Remark box will automatically appear.</p>
+              </div>
+              <span id="builderSummaryQCount" class="text-xs font-bold bg-rose-100 text-rose-800 px-2.5 py-1 rounded-full">0 Checks</span>
+            </div>
+            <div class="flex gap-2">
+              <input type="text" id="newSummaryQInput" placeholder="e.g. Any Safety Permit / Hot Work Issued?" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-rose-500" />
+              <button onclick="addSummaryQuestion()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold px-4 rounded-xl transition flex items-center gap-1">
+                <i data-lucide="plus" class="w-4 h-4"></i> Add Check
+              </button>
+            </div>
+            <ul id="builderSummaryQList" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden max-h-56 overflow-y-auto"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ADMIN TAB 3: REPORTS & HANDOVER QUEUE -->
+      <section id="atab-reports" class="atab-panel hidden space-y-4 animate-fade-up">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="admFltDept" onchange="renderAdminReports()" class="text-xs rounded-xl border border-slate-300 bg-white px-3 py-2 outline-none"></select>
+            <select id="admFltDRI" onchange="renderAdminReports()" class="text-xs rounded-xl border border-slate-300 bg-white px-3 py-2 outline-none">
+              <option value="">All DRIs</option>
+            </select>
+            <input type="date" id="admFltDate" onchange="renderAdminReports()" class="text-xs rounded-xl border border-slate-300 px-3 py-2 outline-none" />
+            <select id="admFltStatus" onchange="renderAdminReports()" class="text-xs rounded-xl border border-slate-300 bg-white px-3 py-2 outline-none">
+              <option value="">All Review Status</option>
+              <option value="Pending">Pending</option>
+              <option value="Approved">Approved</option>
+              <option value="Revision Needed">Revision Needed</option>
+            </select>
+            <input type="text" id="admFltSearch" oninput="renderAdminReports()" placeholder="Search category/work/staff..." class="text-xs rounded-xl border border-slate-300 px-3 py-2 outline-none" />
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openExcelPreviewModal()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-sm transition">
+              <i data-lucide="table" class="w-4 h-4"></i> Preview Excel
+            </button>
+            <button onclick="exportReportsCSV(true)" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-sm transition" title="Export only the selected date (or today if blank)">
+              <i data-lucide="calendar" class="w-4 h-4"></i> Export Daily CSV
+            </button>
+            <button onclick="exportReportsCSV(false)" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-sm transition">
+              <i data-lucide="download" class="w-4 h-4"></i> Export All CSV
+            </button>
+          </div>
+        </div>
+
+        <div id="adminReportsList" class="space-y-4"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Create Department Modal -->
+  <div id="createDeptModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 animate-fade-up">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-bold text-slate-900">Create New Department</h3>
+        <button onclick="closeCreateDeptModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleCreateDept(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Department Name *</label>
+          <input type="text" id="newDeptNameInput" required placeholder="e.g. HVAC, Security, Plumbing" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-sm transition">
+          Create & Open Builder
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 3: USER PORTAL                                                   -->
+  <!-- ===================================================================== -->
+  <div id="view-user" class="hidden min-h-screen flex flex-col">
+    <header class="sticky top-0 z-40 bg-emerald-900 text-white border-b border-emerald-800 shadow-md">
+      <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500 flex items-center justify-center font-extrabold text-base">
+            <i data-lucide="hard-hat" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 id="usrHeaderName" class="font-bold text-sm sm:text-base leading-tight">Ravi Kumar</h1>
+            <p class="text-[11px] text-emerald-200"><span id="usrHeaderId">EMP-101</span> &bull; <span id="usrHeaderDept">Electrical</span></p>
+          </div>
+        </div>
+        <button onclick="logout()" class="text-xs font-semibold bg-emerald-800 hover:bg-rose-600 text-white px-3 py-2 rounded-xl transition flex items-center gap-1.5">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Logout
+        </button>
+      </div>
+
+      <!-- User Nav Tabs -->
+      <div class="bg-emerald-950/50 border-t border-emerald-800/80">
+        <nav class="max-w-6xl mx-auto px-3 sm:px-6 flex items-center gap-1 py-1.5 text-xs sm:text-sm overflow-x-auto no-scrollbar">
+          <button data-utab="report" onclick="switchUserTab('report')" class="utab-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition">
+            <i data-lucide="file-plus" class="w-4 h-4"></i> Submit Daily Report
+          </button>
+          <button data-utab="leave" onclick="switchUserTab('leave')" class="utab-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition">
+            <i data-lucide="calendar-off" class="w-4 h-4"></i> Mark Leave / Week Off
+          </button>
+          <button data-utab="history" onclick="switchUserTab('history')" class="utab-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition">
+            <i data-lucide="history" class="w-4 h-4"></i> My History & Revisions
+            <span id="usrRevBadge" class="hidden bg-orange-500 text-white text-[10px] font-bold px-1.5 rounded-full">0</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 space-y-4">
+      <!-- 24h Alert Banner for User -->
+      <div id="usr24hAlert" class="hidden bg-rose-50 border border-rose-300 text-rose-900 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm shadow-sm">
+        <div class="flex items-center gap-2 font-semibold">
+          <i data-lucide="alert-circle" class="w-5 h-5 text-rose-600 shrink-0"></i>
+          <span>24-Hour Alert: You haven't submitted a shift report in the last 24 hours. Submit now or mark Leave / Week Off.</span>
+        </div>
+        <button onclick="switchUserTab('leave')" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Mark Leave/Off</button>
+      </div>
+
+      <!-- USER TAB 1: DAILY REPORT FORM -->
+      <section id="utab-report" class="utab-panel space-y-4 animate-fade-up">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Form Column -->
+          <div class="lg:col-span-8 bg-white border border-slate-200 rounded-2xl shadow-sm p-4 sm:p-6">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+              <div>
+                <h2 id="usrFormHeading" class="text-lg font-bold text-slate-900">Submit Daily Shift Report</h2>
+                <p class="text-xs text-slate-500">Dynamic form generated from your Admin's configuration.</p>
+              </div>
+              <button id="usrCancelEditBtn" onclick="cancelUserEdit()" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 px-3 py-1.5 rounded-lg">Cancel Edit</button>
+            </div>
+
+            <form id="usrReportForm" onsubmit="handleUserReportSubmit(event)" class="space-y-6">
+              <input type="hidden" id="usrEditReportId" value="" />
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Date *</label>
+                  <input type="date" id="uDate" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Shift *</label>
+                  <select id="uShift" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white outline-none focus:ring-2 focus:ring-emerald-500">
+                    <option value="Morning">Morning</option>
+                    <option value="Evening">Evening</option>
+                    <option value="Night">Night</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Sub-Team *</label>
+                  <select id="uSubTeam" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white outline-none focus:ring-2 focus:ring-emerald-500"></select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Select DRI *</label>
+                  <select id="uDRI" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                </div>
+              </div>
+
+              <!-- Section A: Common Works -->
+              <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5">
+                <h3 class="text-sm font-bold text-slate-900">Section A: Common Works (Routine Checklist)</h3>
+                <div id="uCommonWorksContainer" class="space-y-2"></div>
+              </div>
+
+              <!-- Section B: Multiple Major Work Entries -->
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-sm font-bold text-slate-900">Section B: Major Work Entries</h3>
+                </div>
+                <div id="uMajorWorksContainer" class="space-y-4"></div>
+                <div class="pt-1">
+                  <button type="button" onclick="addMajorWorkEntryCard()" class="w-full sm:w-auto text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-4 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Add Another Major Work
+                  </button>
+                </div>
+              </div>
+
+              <!-- Section C: Final Shift Summary (Yes/No Checks) -->
+              <div class="bg-rose-50/70 border border-rose-200 rounded-2xl p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 class="text-sm font-bold text-rose-900">Section C: Final Shift Summary (Yes/No Checks)</h3>
+                    <p class="text-[11px] text-rose-700">If you select <strong>Yes</strong>, a remark is required.</p>
+                  </div>
+                  <div class="text-xs font-bold bg-white border border-rose-200 text-indigo-700 px-3 py-1 rounded-full">
+                    Total Major Works: <span id="uMajorWorkCount">1</span>
+                  </div>
+                </div>
+                <div id="uFinalSummaryContainer" class="space-y-2"></div>
+              </div>
+
+              <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                <i data-lucide="send" class="w-4 h-4"></i> Submit Daily Shift Report
+              </button>
+            </form>
+          </div>
+
+          <!-- WhatsApp Preview Column -->
+          <div class="lg:col-span-4 space-y-3">
+            <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 space-y-3 sticky top-28">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                  <i data-lucide="message-circle" class="w-4 h-4"></i>
+                </span>
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">WhatsApp Handover Summary</h3>
+                  <p class="text-[11px] text-slate-500">Auto-generated on submit</p>
+                </div>
+              </div>
+              <div class="bg-[#e5ddd5] rounded-2xl p-3 border border-slate-200">
+                <div class="bg-white rounded-xl rounded-tl-none p-3 shadow-sm max-h-[420px] overflow-y-auto">
+                  <pre id="uWhatsAppPreview" class="text-[11px] font-sans whitespace-pre-wrap text-slate-800 leading-relaxed">Submit your shift report to generate the formatted WhatsApp message here.</pre>
+                </div>
+              </div>
+              <button type="button" onclick="copyText(document.getElementById('uWhatsAppPreview').textContent, 'WhatsApp summary copied!')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                <i data-lucide="copy" class="w-4 h-4"></i> Copy for WhatsApp
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- USER TAB 2: MARK LEAVE / WEEK OFF -->
+      <section id="utab-leave" class="utab-panel hidden animate-fade-up">
+        <div class="max-w-lg mx-auto bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sm:p-6 space-y-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Mark Leave / Weekly Off</h2>
+            <p class="text-xs text-slate-500">Let Admin know you are off duty. This immediately clears any 24-hour missing report alert.</p>
+          </div>
+          <form onsubmit="handleUserLeaveSubmit(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Date *</label>
+              <input type="date" id="leaveDate" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Type *</label>
+              <select id="leaveType" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="Leave">Leave</option>
+                <option value="Week Off">Week Off</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Reason / Note</label>
+              <textarea id="leaveReason" rows="2" placeholder="Optional brief reason..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+            </div>
+            <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-sm transition">
+              Save Attendance Status
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- USER TAB 3: MY HISTORY & REVISIONS -->
+      <section id="utab-history" class="utab-panel hidden space-y-4 animate-fade-up">
+        <h2 class="text-lg font-bold text-slate-900">My Shift Reports, Leave/Off & Revisions</h2>
+        <div id="usrHistoryList" class="space-y-3"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-2">
+    <span id="toastText">Saved</span>
+  </div>
+
+  <!-- DAILY EXCEL REPORT PREVIEW MODAL -->
+  <div id="excelPreviewModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-white rounded-3xl max-w-6xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-fade-up">
+      <div class="px-5 py-4 bg-emerald-900 text-white flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-base font-bold flex items-center gap-2">
+            <i data-lucide="file-spreadsheet" class="w-5 h-5 text-emerald-300"></i>
+            Daily Excel Report Preview
+          </h3>
+          <p class="text-[11px] text-emerald-200">Exact columns sent to Admin Email & exported as CSV/Excel.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="exportReportsCSV(true)" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold px-3.5 py-1.5 rounded-xl flex items-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Download Excel (CSV)
+          </button>
+          <button onclick="closeExcelPreviewModal()" class="p-1.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div class="p-4 overflow-auto flex-1">
+        <div class="border border-slate-300 rounded-xl overflow-hidden">
+          <table class="min-w-full text-left text-[11px] border-collapse">
+            <thead class="bg-emerald-50 text-emerald-950 font-bold sticky top-0">
+              <tr class="divide-x divide-slate-200 border-b border-slate-300">
+                <th class="px-2.5 py-2 whitespace-nowrap">Date</th>
+                <th class="px-2.5 py-2 whitespace-nowrap">Shift</th>
+                <th class="px-2.5 py-2 whitespace-nowrap">Department</th>
+                <th class="px-2.5 py-2 whitespace-nowrap">Sub-Team</th>
+                <th class="px-2.5 py-2 whitespace-nowrap">Staff (Email)</th>
+                <th class="px-2.5 py-2 whitespace-nowrap">DRI</th>
+                <th class="px-2.5 py-2 whitespace-nowrap">Common Works</th>
+                <th class="px-2.5 py-2 whitespace-nowrap">Major Works (# & Details)</th>
+                <th class="px-2.5 py-2 whitespace-nowrap">Final Yes/No Summary</th>
+                <th class="px-2.5 py-2 whitespace-nowrap">Status</th>
+                <th class="px-2.5 py-2 whitespace-nowrap">Remarks</th>
+              </tr>
+            </thead>
+            <tbody id="excelPreviewBody" class="divide-y divide-slate-200 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  </div> <!-- /#appShell -->
+
+  <script>
+    const STORAGE_KEY = 'shiftsync_v2_data';
+
+    function todayISO() {
+      return new Date().toISOString().split('T')[0];
+    }
+
+    function defaultMajorQuestions() {
+      return [
+        { id: 'q1', label: 'Start Date & Time', type: 'Date/Time', options: [], showInWA: true },
+        { id: 'q2', label: 'What Work Done?', type: 'Textarea', options: [], showInWA: true },
+        { id: 'q3', label: 'Why was it done?', type: 'Text', options: [], showInWA: false },
+        { id: 'q4', label: 'Status', type: 'Dropdown', options: ['Completed', 'Not Completed', 'Partially Completed'], showInWA: true },
+        { id: 'q5', label: 'Material Used?', type: 'Yes/No', options: [], showInWA: false },
+        { id: 'q6', label: 'Material Name', type: 'Text', options: [], showInWA: false },
+        { id: 'q7', label: 'Quantity Used', type: 'Number', options: [], showInWA: false },
+        { id: 'q8', label: 'Where taken from?', type: 'Text', options: [], showInWA: false },
+        { id: 'q9', label: 'Condition (Old/New)', type: 'Dropdown', options: ['New', 'Old', 'N/A'], showInWA: false },
+        { id: 'q10', label: 'Stock Available?', type: 'Yes/No', options: [], showInWA: false },
+        { id: 'q11', label: 'Category', type: 'Dropdown', options: ['Safety Point', 'Equipment Related', 'Electrical', 'General'], showInWA: false },
+        { id: 'q12', label: 'Remarks', type: 'Textarea', options: [], showInWA: false }
+      ];
+    }
+
+    function defaultSummaryQuestions() {
+      return [
+        'Any Breakdown in Shift?',
+        'Any Breakdown Planned?',
+        'Any Vendor Visit / Work?',
+        'Any LOTO (Lockout/Tagout) Applied?',
+        'Any Safety Incident / Near Miss?'
+      ];
+    }
+
+    function getDefaultState() {
+      const today = todayISO();
+      const twoDaysAgo = new Date(Date.now() - 48 * 3600 * 1000).toISOString().split('T')[0];
+      return {
+        companyName: 'Apex Facility Services',
+        teamCode: 'APX-4821',
+        departments: [
+          {
+            id: 'dept-elec',
+            name: 'Electrical',
+            subTeams: ['HT Panel', 'LT Room', 'DG Yard'],
+            dris: ['Arun Prakash (DRI-01)', 'Karthikeyan S (DRI-02)'],
+            commonWorks: [
+              'Check Main LT Panel voltage & current readings',
+              'Inspect DG battery voltage & fuel level',
+              'Verify UPS load percentage & alarms'
+            ],
+            majorQuestions: defaultMajorQuestions(),
+            summaryQuestions: defaultSummaryQuestions()
+          },
+          {
+            id: 'dept-mech',
+            name: 'Mechanical',
+            subTeams: ['Chiller Plant', 'AHU Floors', 'STP Area'],
+            dris: ['Vignesh R (DRI-03)', 'Senthil Kumar (DRI-04)'],
+            commonWorks: [
+              'Inspect Chiller supply/return pressure',
+              'Check Air Compressor oil & drain moisture',
+              'Verify STP blower running status'
+            ],
+            majorQuestions: defaultMajorQuestions(),
+            summaryQuestions: defaultSummaryQuestions()
+          },
+          {
+            id: 'dept-hk',
+            name: 'Housekeeping/CT',
+            subTeams: ['Kitchen', 'Washroom', 'Admin Block'],
+            dris: ['Meena Devi (DRI-05)', 'Saravanan K (DRI-06)'],
+            commonWorks: [
+              'Washroom sanitization & refill check',
+              'Kitchen degreasing & waste segregation',
+              'Floor scrubbing & glass cleaning'
+            ],
+            majorQuestions: defaultMajorQuestions(),
+            summaryQuestions: defaultSummaryQuestions()
+          }
+        ],
+        users: [
+          { id: 'EMP-101', name: 'Ravi Kumar', email: 'ravi@apexfacilities.com', phone: '98401-11223', deptId: 'dept-elec', todayStatus: 'Active', lastReportAt: Date.now() - 3 * 3600 * 1000 },
+          { id: 'EMP-102', name: 'Priya S', email: 'priya@apexfacilities.com', phone: '98402-44556', deptId: 'dept-hk', todayStatus: 'Active', lastReportAt: Date.now() - 30 * 3600 * 1000 },
+          { id: 'EMP-103', name: 'Suresh M', email: 'suresh@apexfacilities.com', phone: '98403-77889', deptId: 'dept-mech', todayStatus: 'Active', lastReportAt: Date.now() - 28 * 3600 * 1000 }
+        ],
+        joinRequests: [
+          { id: 'JR-1', name: 'Deepak V', email: 'deepak@apexfacilities.com', empId: 'EMP-205', phone: '97910-55667', code: 'APX-4821', deptId: 'dept-elec' }
+        ],
+        joinRequests: [
+          { id: 'JR-1', name: 'Deepak V', empId: 'EMP-205', phone: '97910-55667', code: 'APX-4821', deptId: 'dept-elec' }
+        ],
+        leaveLogs: [],
+        reports: [
+          {
+            id: 'RPT-1001',
+            date: today,
+            shift: 'Morning',
+            deptId: 'dept-elec',
+            deptName: 'Electrical',
+            subTeam: 'LT Room',
+            dri: 'Arun Prakash (DRI-01)',
+            userId: 'EMP-101',
+            userName: 'Ravi Kumar',
+            createdAt: Date.now() - 3 * 3600 * 1000,
+            commonWorks: [
+              { task: 'Check Main LT Panel voltage & current readings', status: 'Completed' },
+              { task: 'Inspect DG battery voltage & fuel level', status: 'Completed' },
+              { task: 'Verify UPS load percentage & alarms', status: 'Follow-up' }
+            ],
+            majorEntries: [
+              {
+                'Start Date & Time': `${today}T09:15`,
+                'What Work Done?': 'Replaced tripping 63A MCCB in DB-04.',
+                'Why was it done?': 'Frequent overload tripping',
+                'Status': 'Completed',
+                'Material Used?': 'Yes',
+                'Material Name': '63A MCCB 4-Pole',
+                'Quantity Used': '1',
+                'Where taken from?': 'Main Electrical Store',
+                'Condition (Old/New)': 'New',
+                'Stock Available?': 'Yes',
+                'Category': 'Electrical',
+                'Remarks': 'Thermal reading normal at 37C.'
+              }
+            ],
+            finalSummary: [
+              { question: 'Any Breakdown in Shift?', answer: 'Yes', remark: 'DB-04 MCCB tripped twice before replacement.' },
+              { question: 'Any Breakdown Planned?', answer: 'No', remark: '' },
+              { question: 'Any Vendor Visit / Work?', answer: 'No', remark: '' },
+              { question: 'Any LOTO (Lockout/Tagout) Applied?', answer: 'Yes', remark: 'LOTO-12 applied on Incomer-4 during MCCB change.' },
+              { question: 'Any Safety Incident / Near Miss?', answer: 'No', remark: '' }
+            ],
+            reviewStatus: 'Approved',
+            reviewRemark: 'Verified and closed.'
+          },
+          {
+            id: 'RPT-1002',
+            date: twoDaysAgo,
+            shift: 'Evening',
+            deptId: 'dept-hk',
+            deptName: 'Housekeeping/CT',
+            subTeam: 'Kitchen',
+            dri: 'Meena Devi (DRI-05)',
+            userId: 'EMP-102',
+            userName: 'Priya S',
+            createdAt: Date.now() - 30 * 3600 * 1000,
+            commonWorks: [
+              { task: 'Washroom sanitization & refill check', status: 'Completed' },
+              { task: 'Kitchen degreasing & waste segregation', status: 'Completed' },
+              { task: 'Floor scrubbing & glass cleaning', status: 'Completed' }
+            ],
+            majorEntries: [
+              {
+                'Start Date & Time': `${twoDaysAgo}T16:00`,
+                'What Work Done?': 'Deep cleaning of kitchen hood.',
+                'Why was it done?': 'Scheduled deep clean',
+                'Status': 'Partially Completed',
+                'Material Used?': 'Yes',
+                'Material Name': 'Degreaser',
+                'Quantity Used': '4',
+                'Where taken from?': 'HK Store',
+                'Condition (Old/New)': 'New',
+                'Stock Available?': 'Yes',
+                'Category': 'Safety Point',
+                'Remarks': 'Drain mesh needs replacement.'
+              }
+            ],
+            finalSummary: [
+              { question: 'Any Breakdown in Shift?', answer: 'No', remark: '' },
+              { question: 'Any Breakdown Planned?', answer: 'No', remark: '' },
+              { question: 'Any Vendor Visit / Work?', answer: 'Yes', remark: 'Pest control vendor visited kitchen at 5 PM.' },
+              { question: 'Any LOTO (Lockout/Tagout) Applied?', answer: 'No', remark: '' },
+              { question: 'Any Safety Incident / Near Miss?', answer: 'No', remark: '' }
+            ],
+            reviewStatus: 'Revision Needed',
+            reviewRemark: 'Please specify exact drain trap ID and remaining degreaser stock.'
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let currentUser = null;
+    let activeBuilderDeptId = null;
+    let isMobilePreview = false;
+
+    function toggleMobileFrame() {
+      isMobilePreview = !isMobilePreview;
+      const shell = document.getElementById('appShell');
+      const label = document.getElementById('mobilePreviewLabel');
+      if (isMobilePreview) {
+        shell.className = 'w-[390px] max-w-full mx-auto my-4 rounded-[36px] border-[10px] border-slate-900 shadow-2xl overflow-hidden bg-slate-50 min-h-[780px] flex flex-col transition-all duration-300';
+        document.body.classList.add('bg-slate-200');
+        label.textContent = 'Desktop View';
+        toast('Mobile Phone Preview enabled (390px)');
+      } else {
+        shell.className = 'w-full min-h-screen flex flex-col transition-all duration-300';
+        document.body.classList.remove('bg-slate-200');
+        label.textContent = 'Phone View';
+      }
+      lucide.createIcons();
+    }
+
+    function openExcelPreviewModal() {
+      const tbody = document.getElementById('excelPreviewBody');
+      const selectedDate = document.getElementById('admFltDate').value;
+      const rowsData = selectedDate ? state.reports.filter(r => r.date === selectedDate) : state.reports;
+
+      if (!rowsData.length) {
+        tbody.innerHTML = `<tr><td colspan="11" class="p-6 text-center text-slate-400">No reports available for preview.</td></tr>`;
+      } else {
+        tbody.innerHTML = rowsData.map(r => {
+          const usr = state.users.find(u => u.id === r.userId);
+          const email = usr && usr.email ? usr.email : '—';
+          const cwText = (r.commonWorks || []).map(c => `${c.task}: ${c.status}`).join(' | ');
+          const mjText = (r.majorEntries || []).map((m, i) => `[#${i + 1}] ` + Object.entries(m).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`).join('; ')).join(' || ');
+          const fsText = (r.finalSummary || []).map(fs => `${fs.question}: ${fs.answer}${fs.answer === 'Yes' && fs.remark ? ' (' + fs.remark + ')' : ''}`).join(' | ');
+          return `
+            <tr class="divide-x divide-slate-200 hover:bg-slate-50 align-top">
+              <td class="px-2.5 py-2 whitespace-nowrap font-mono">${r.date}</td>
+              <td class="px-2.5 py-2 whitespace-nowrap">${r.shift}</td>
+              <td class="px-2.5 py-2 whitespace-nowrap font-semibold">${r.deptName}</td>
+              <td class="px-2.5 py-2 whitespace-nowrap">${r.subTeam}</td>
+              <td class="px-2.5 py-2 whitespace-nowrap"><strong>${r.userName}</strong><br/><span class="text-slate-500">${email}</span></td>
+              <td class="px-2.5 py-2 whitespace-nowrap">${r.dri || '—'}</td>
+              <td class="px-2.5 py-2 min-w-[200px]">${cwText}</td>
+              <td class="px-2.5 py-2 min-w-[240px]"><strong>(${(r.majorEntries || []).length})</strong> ${mjText}</td>
+              <td class="px-2.5 py-2 min-w-[200px]">${fsText}</td>
+              <td class="px-2.5 py-2 whitespace-nowrap font-bold">${r.reviewStatus}</td>
+              <td class="px-2.5 py-2 min-w-[140px]">${r.reviewRemark || '—'}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+      document.getElementById('excelPreviewModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeExcelPreviewModal() {
+      document.getElementById('excelPreviewModal').classList.add('hidden');
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {
+        console.error('Failed to load state:', e);
+      }
+      return getDefaultState();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateAdminBadges();
+    }
+
+    function resetDemoData() {
+      state = getDefaultState();
+      saveState();
+      renderAdminDepartments();
+      renderAdminTeam();
+      renderAdminReports();
+      toast('Demo data reset to defaults.');
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._tt);
+      window._tt = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    function copyText(text, msg = 'Copied to clipboard!') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      toast(msg);
+    }
+
+    function isUserOverdue24h(u) {
+      if (u.todayStatus === 'Leave' || u.todayStatus === 'Week Off') return false;
+      const diffHours = (Date.now() - (u.lastReportAt || 0)) / (1000 * 60 * 60);
+      return diffHours >= 24;
+    }
+
+    function showView(viewId) {
+      ['view-landing', 'view-admin', 'view-user'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', id !== viewId);
+      });
+      lucide.createIcons();
+    }
+
+    // AUTH MODAL
+    function openAuthModal(mode) {
+      document.getElementById('authModal').classList.remove('hidden');
+      document.getElementById('authAdminBody').classList.toggle('hidden', mode !== 'admin');
+      document.getElementById('authUserBody').classList.toggle('hidden', mode !== 'user');
+      document.getElementById('authModalTitle').textContent = mode === 'admin' ? 'Admin Sign In' : 'User Sign In';
+      if (mode === 'user') {
+        populateUserAuthDropdowns();
+        switchUserAuthTab('login');
+      }
+      lucide.createIcons();
+    }
+
+    function closeAuthModal() {
+      document.getElementById('authModal').classList.add('hidden');
+    }
+
+    function switchUserAuthTab(tab) {
+      const isLogin = tab === 'login';
+      document.getElementById('userLoginPane').classList.toggle('hidden', !isLogin);
+      document.getElementById('userJoinPane').classList.toggle('hidden', isLogin);
+      document.getElementById('userAuthTabLogin').className = isLogin
+        ? 'py-2 rounded-lg bg-white text-slate-900 shadow-sm transition'
+        : 'py-2 rounded-lg text-slate-500 hover:text-slate-900 transition';
+      document.getElementById('userAuthTabJoin').className = !isLogin
+        ? 'py-2 rounded-lg bg-white text-slate-900 shadow-sm transition'
+        : 'py-2 rounded-lg text-slate-500 hover:text-slate-900 transition';
+    }
+
+    function populateUserAuthDropdowns() {
+      const sel = document.getElementById('approvedUserSelect');
+      sel.innerHTML = state.users.map(u => {
+        const d = state.departments.find(x => x.id === u.deptId);
+        return `<option value="${u.id}">${u.name} (${u.id}) — ${d ? d.name : 'Unassigned'}</option>`;
+      }).join('');
+      const dSel = document.getElementById('joinDeptSelect');
+      dSel.innerHTML = state.departments.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+      syncSelectedUserEmail();
+    }
+
+    function syncSelectedUserEmail() {
+      const uid = document.getElementById('approvedUserSelect').value;
+      const u = state.users.find(x => x.id === uid);
+      if (u && u.email) {
+        document.getElementById('userEmailInput').value = u.email;
+      }
+    }
+
+    function loginAsAdmin() {
+      const email = document.getElementById('adminEmailInput').value.trim();
+      if (!email || !email.includes('@')) {
+        toast('Admin Email ID is mandatory!');
+        return;
+      }
+      closeAuthModal();
+      showView('view-admin');
+      document.getElementById('todayLabel').textContent = todayISO();
+      updateAdminBadges();
+      switchAdminTab('departments');
+    }
+
+    function loginAsUser() {
+      const email = document.getElementById('userEmailInput').value.trim();
+      if (!email || !email.includes('@')) {
+        toast('User Email ID is mandatory!');
+        return;
+      }
+      const uid = document.getElementById('approvedUserSelect').value;
+      currentUser = state.users.find(u => u.id === uid);
+      if (!currentUser) return;
+      if (!currentUser.email) currentUser.email = email;
+      closeAuthModal();
+      showView('view-user');
+      initUserPortal();
+    }
+
+    function logout() {
+      currentUser = null;
+      activeBuilderDeptId = null;
+      showView('view-landing');
+    }
+
+    function handleJoinRequest(e) {
+      e.preventDefault();
+      const code = document.getElementById('joinCode').value.trim().toUpperCase();
+      if (code !== state.teamCode) {
+        toast(`Invalid Team Code! Use ${state.teamCode}`);
+        return;
+      }
+      state.joinRequests.unshift({
+        id: 'JR-' + Date.now(),
+        name: document.getElementById('joinName').value.trim(),
+        email: document.getElementById('joinEmail').value.trim(),
+        empId: document.getElementById('joinEmpId').value.trim(),
+        phone: document.getElementById('joinPhone').value.trim(),
+        code,
+        deptId: document.getElementById('joinDeptSelect').value
+      });
+      saveState();
+      e.target.reset();
+      document.getElementById('joinCode').value = state.teamCode;
+      closeAuthModal();
+      toast('Join request sent to Admin for approval!');
+    }
+
+    // ADMIN PORTAL
+    function updateAdminBadges() {
+      const overdueCount = state.users.filter(isUserOverdue24h).length;
+      const bell = document.getElementById('adminBellBadge');
+      bell.textContent = overdueCount;
+      bell.classList.toggle('hidden', overdueCount === 0);
+
+      const banner = document.getElementById('adminAlertsBanner');
+      if (overdueCount > 0) {
+        banner.classList.remove('hidden');
+        const names = state.users.filter(isUserOverdue24h).map(u => u.name).join(', ');
+        document.getElementById('adminAlertsSummary').textContent = `24h Missing Report Alert (${overdueCount}): ${names} have not submitted a report in 24h.`;
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      const jBadge = document.getElementById('adminJoinBadge');
+      jBadge.textContent = state.joinRequests.length;
+      jBadge.classList.toggle('hidden', state.joinRequests.length === 0);
+
+      const pReports = state.reports.filter(r => r.reviewStatus === 'Pending').length;
+      const rBadge = document.getElementById('adminReportsBadge');
+      rBadge.textContent = pReports;
+      rBadge.classList.toggle('hidden', pReports === 0);
+    }
+
+    function toggleAlertsDrawer() {
+      switchAdminTab('team');
+    }
+
+    function switchAdminTab(tab) {
+      document.querySelectorAll('.atab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`atab-${tab}`).classList.remove('hidden');
+      document.querySelectorAll('.atab-btn').forEach(btn => {
+        const active = btn.dataset.atab === tab;
+        btn.className = 'atab-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition ' +
+          (active ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-300 hover:text-white hover:bg-slate-700');
+      });
+
+      if (tab === 'departments') {
+        activeBuilderDeptId ? renderDeptBuilder() : renderAdminDepartments();
+      } else if (tab === 'team') {
+        renderAdminTeam();
+      } else if (tab === 'reports') {
+        populateAdminReportFilters();
+        renderAdminReports();
+      }
+      lucide.createIcons();
+    }
+
+    function renderAdminDepartments() {
+      document.getElementById('deptListView').classList.remove('hidden');
+      document.getElementById('deptBuilderView').classList.add('hidden');
+      const grid = document.getElementById('departmentsGrid');
+      grid.innerHTML = state.departments.map(d => `
+        <button onclick="openDeptBuilder('${d.id}')" class="text-left bg-white hover:border-indigo-400 border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition group space-y-4">
+          <div class="flex items-start justify-between">
+            <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:bg-indigo-600 group-hover:text-white transition">
+              <i data-lucide="building-2" class="w-5 h-5"></i>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 group-hover:text-indigo-600"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">${d.name}</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Click to edit Sub-Teams, Checklists & Questions</p>
+          </div>
+          <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-center">
+            <div class="bg-slate-50 rounded-xl p-2">
+              <div class="text-sm font-extrabold text-slate-900">${d.subTeams.length}</div>
+              <div class="text-[10px] font-medium text-slate-500">Sub-Teams</div>
+            </div>
+            <div class="bg-emerald-50 rounded-xl p-2">
+              <div class="text-sm font-extrabold text-emerald-700">${d.commonWorks.length}</div>
+              <div class="text-[10px] font-medium text-emerald-600">Common</div>
+            </div>
+            <div class="bg-amber-50 rounded-xl p-2">
+              <div class="text-sm font-extrabold text-amber-700">${d.majorQuestions.length}</div>
+              <div class="text-[10px] font-medium text-amber-600">Questions</div>
+            </div>
+          </div>
+        </button>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function openCreateDeptModal() {
+      document.getElementById('createDeptModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+    function closeCreateDeptModal() {
+      document.getElementById('createDeptModal').classList.add('hidden');
+    }
+    function handleCreateDept(e) {
+      e.preventDefault();
+      const name = document.getElementById('newDeptNameInput').value.trim();
+      if (!name) return;
+      const newDept = {
+        id: 'dept-' + Date.now(),
+        name,
+        subTeams: ['General Team'],
+        dris: ['Department DRI (DRI-01)'],
+        commonWorks: ['Daily safety & housekeeping inspection'],
+        majorQuestions: defaultMajorQuestions(),
+        summaryQuestions: defaultSummaryQuestions()
+      };
+      state.departments.push(newDept);
+      saveState();
+      document.getElementById('newDeptNameInput').value = '';
+      closeCreateDeptModal();
+      openDeptBuilder(newDept.id);
+      toast(`Department "${name}" created!`);
+    }
+
+    function openDeptBuilder(deptId) {
+      activeBuilderDeptId = deptId;
+      document.getElementById('deptListView').classList.add('hidden');
+      document.getElementById('deptBuilderView').classList.remove('hidden');
+      renderDeptBuilder();
+    }
+    function closeDeptBuilder() {
+      activeBuilderDeptId = null;
+      renderAdminDepartments();
+    }
+    function getBuilderDept() {
+      return state.departments.find(d => d.id === activeBuilderDeptId);
+    }
+
+    function renderDeptBuilder() {
+      const dept = getBuilderDept();
+      if (!dept) return closeDeptBuilder();
+      document.getElementById('builderDeptName').textContent = dept.name;
+
+      // Sub-Teams
+      document.getElementById('builderSubTeamCount').textContent = dept.subTeams.length;
+      document.getElementById('builderSubTeamsList').innerHTML = dept.subTeams.map((st, idx) => `
+        <span class="inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-semibold px-3 py-1.5 rounded-xl">
+          ${st}
+          <button onclick="removeSubTeam(${idx})" class="text-indigo-400 hover:text-rose-600 font-bold">&times;</button>
+        </span>
+      `).join('');
+
+      // Common Works
+      document.getElementById('builderCommonCount').textContent = dept.commonWorks.length;
+      document.getElementById('builderCommonWorksList').innerHTML = dept.commonWorks.length
+        ? dept.commonWorks.map((cw, idx) => `
+          <li class="px-3 py-2 flex items-center justify-between gap-2 text-xs bg-white hover:bg-slate-50">
+            <span><strong class="text-slate-400 mr-1.5">${idx + 1}.</strong>${cw}</span>
+            <button onclick="removeCommonWork(${idx})" class="text-rose-500 hover:bg-rose-50 px-2 py-1 rounded-lg font-semibold">Delete</button>
+          </li>
+        `).join('')
+        : `<li class="p-3 text-xs text-slate-400 italic text-center">No common works added yet.</li>`;
+
+      // Major Questions
+      document.getElementById('builderQuestionCount').textContent = `${dept.majorQuestions.length} Questions`;
+      document.getElementById('builderQuestionsList').innerHTML = dept.majorQuestions.map((q, idx) => `
+        <div class="border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 bg-white hover:bg-slate-50">
+          <div class="space-y-0.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold text-slate-400">#${idx + 1}</span>
+              <span class="text-sm font-bold text-slate-800">${q.label}</span>
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">${q.type}</span>
+              <label class="inline-flex items-center gap-1 ml-1 text-[10px] font-semibold cursor-pointer bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">
+                <input type="checkbox" ${q.showInWA ? 'checked' : ''} onchange="toggleMajorQWhatsApp(${idx}, this.checked)" class="accent-emerald-600" />
+                Show in WhatsApp
+              </label>
+            </div>
+            ${q.type === 'Dropdown' && q.options.length ? `<p class="text-[11px] text-slate-500 pl-6">Options: ${q.options.join(', ')}</p>` : ''}
+          </div>
+          <div class="flex items-center gap-1">
+            <button onclick="moveMajorQ(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700" title="Move Up"><i data-lucide="arrow-up" class="w-3.5 h-3.5"></i></button>
+            <button onclick="moveMajorQ(${idx}, 1)" ${idx === dept.majorQuestions.length - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700" title="Move Down"><i data-lucide="arrow-down" class="w-3.5 h-3.5"></i></button>
+            <button onclick="deleteMajorQ(${idx})" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          </div>
+        </div>
+      `).join('');
+
+      // Final Shift Summary (Yes/No Checks)
+      const sList = dept.summaryQuestions || [];
+      document.getElementById('builderSummaryQCount').textContent = `${sList.length} Checks`;
+      document.getElementById('builderSummaryQList').innerHTML = sList.length
+        ? sList.map((sq, idx) => `
+          <li class="px-3 py-2 flex items-center justify-between gap-2 text-xs bg-white hover:bg-slate-50">
+            <span><strong class="text-rose-500 mr-1.5">${idx + 1}.</strong>${sq}</span>
+            <button onclick="removeSummaryQuestion(${idx})" class="text-rose-500 hover:bg-rose-50 px-2 py-1 rounded-lg font-semibold">Delete</button>
+          </li>
+        `).join('')
+        : `<li class="p-3 text-xs text-slate-400 italic text-center">No Yes/No summary checks added yet.</li>`;
+      lucide.createIcons();
+    }
+
+    function toggleMajorQWhatsApp(idx, checked) {
+      const dept = getBuilderDept();
+      if (!dept || !dept.majorQuestions[idx]) return;
+      dept.majorQuestions[idx].showInWA = checked;
+      saveState();
+      toast(checked ? 'Field will appear in WhatsApp summary' : 'Field hidden from WhatsApp summary');
+    }
+
+    function removeSummaryQuestion(idx) {
+      getBuilderDept().summaryQuestions.splice(idx, 1);
+      saveState();
+      renderDeptBuilder();
+    }
+    function removeSubTeam(idx) {
+      getBuilderDept().subTeams.splice(idx, 1);
+      saveState();
+      renderDeptBuilder();
+    }
+
+    function addCommonWork() {
+      const inp = document.getElementById('newCommonWorkInput');
+      const val = inp.value.trim();
+      if (!val) return;
+      getBuilderDept().commonWorks.push(val);
+      inp.value = '';
+      saveState();
+      renderDeptBuilder();
+    }
+    function removeCommonWork(idx) {
+      getBuilderDept().commonWorks.splice(idx, 1);
+      saveState();
+      renderDeptBuilder();
+    }
+
+    function toggleQOptionsInput() {
+      const isDrop = document.getElementById('newQType').value === 'Dropdown';
+      const inp = document.getElementById('newQOptions');
+      inp.disabled = !isDrop;
+      inp.classList.toggle('bg-slate-100', !isDrop);
+      inp.classList.toggle('bg-white', isDrop);
+      inp.placeholder = isDrop ? 'Safety, Equipment, General' : 'Only for Dropdown';
+    }
+
+    function addMajorQuestion() {
+      const label = document.getElementById('newQLabel').value.trim();
+      const type = document.getElementById('newQType').value;
+      const optStr = document.getElementById('newQOptions').value.trim();
+      if (!label) return toast('Please enter a question label.');
+      const options = type === 'Dropdown' ? optStr.split(',').map(s => s.trim()).filter(Boolean) : [];
+      getBuilderDept().majorQuestions.push({ id: 'q-' + Date.now(), label, type, options });
+      document.getElementById('newQLabel').value = '';
+      document.getElementById('newQOptions').value = '';
+      saveState();
+      renderDeptBuilder();
+      toast('Custom question added!');
+    }
+
+    function moveMajorQ(idx, dir) {
+      const arr = getBuilderDept().majorQuestions;
+      const target = idx + dir;
+      if (target < 0 || target >= arr.length) return;
+      [arr[idx], arr[target]] = [arr[target], arr[idx]];
+      saveState();
+      renderDeptBuilder();
+    }
+
+    function deleteMajorQ(idx) {
+      getBuilderDept().majorQuestions.splice(idx, 1);
+      saveState();
+      renderDeptBuilder();
+    }
+
+    // ADMIN TAB 2: TEAM & ATTENDANCE
+    function renderAdminTeam() {
+      const jrList = document.getElementById('adminJoinRequestsList');
+      if (state.joinRequests.length === 0) {
+        jrList.innerHTML = `<p class="text-xs text-slate-400 italic">No pending join requests.</p>`;
+      } else {
+        jrList.innerHTML = state.joinRequests.map(jr => {
+          const d = state.departments.find(x => x.id === jr.deptId);
+          return `
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="text-sm font-bold text-slate-900">${jr.name} <span class="text-xs font-mono text-slate-500">(${jr.empId})</span></p>
+                <p class="text-xs text-slate-500">${jr.phone} &bull; Dept: <strong>${d ? d.name : 'General'}</strong></p>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="resolveJoin('${jr.id}', true)" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Approve</button>
+                <button onclick="resolveJoin('${jr.id}', false)" class="bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold px-3 py-1.5 rounded-lg">Reject</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const tbody = document.getElementById('adminAttendanceBody');
+      tbody.innerHTML = state.users.map(u => {
+        const d = state.departments.find(x => x.id === u.deptId);
+        const overdue = isUserOverdue24h(u);
+        let badge = `<span class="bg-emerald-100 text-emerald-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full">Submitted (&lt;24h)</span>`;
+        if (u.todayStatus === 'Leave') badge = `<span class="bg-indigo-100 text-indigo-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full">On Leave</span>`;
+        else if (u.todayStatus === 'Week Off') badge = `<span class="bg-slate-200 text-slate-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full">Week Off</span>`;
+        else if (overdue) badge = `<span class="bg-rose-100 text-rose-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full">24h Overdue Alert</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3.5 py-3">
+              <div class="font-bold text-slate-900">${u.name}</div>
+              <div class="text-[11px] text-slate-500 font-mono">${u.id}</div>
+            </td>
+            <td class="px-3.5 py-3 text-slate-700">${d ? d.name : '—'}</td>
+            <td class="px-3.5 py-3 font-semibold text-slate-800">${u.todayStatus}</td>
+            <td class="px-3.5 py-3">${badge}</td>
+            <td class="px-3.5 py-3 text-right">
+              <select onchange="setUserStatus('${u.id}', this.value)" class="text-xs rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 outline-none">
+                <option value="Active" ${u.todayStatus === 'Active' ? 'selected' : ''}>Active</option>
+                <option value="Leave" ${u.todayStatus === 'Leave' ? 'selected' : ''}>Leave</option>
+                <option value="Week Off" ${u.todayStatus === 'Week Off' ? 'selected' : ''}>Week Off</option>
+              </select>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function resolveJoin(id, approve) {
+      const jr = state.joinRequests.find(x => x.id === id);
+      state.joinRequests = state.joinRequests.filter(x => x.id !== id);
+      if (approve && jr) {
+        state.users.push({
+          id: jr.empId,
+          name: jr.name,
+          email: jr.email || '',
+          phone: jr.phone,
+          deptId: jr.deptId,
+          todayStatus: 'Active',
+          lastReportAt: Date.now()
+        });
+      }
+      saveState();
+      renderAdminTeam();
+      toast(approve ? `${jr.name} approved!` : 'Join request rejected.');
+    }
+
+    function setUserStatus(uid, status) {
+      const u = state.users.find(x => x.id === uid);
+      if (u) u.todayStatus = status;
+      saveState();
+      renderAdminTeam();
+      toast(`Updated ${u.name} to ${status}.`);
+    }
+
+    // ADMIN TAB 3: REPORTS
+    function populateAdminReportFilters() {
+      const dSel = document.getElementById('admFltDept');
+      const cur = dSel.value;
+      dSel.innerHTML = `<option value="">All Departments</option>` + state.departments.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+      if (cur) dSel.value = cur;
+
+      const driSel = document.getElementById('admFltDRI');
+      const curDri = driSel.value;
+      const allDris = [...new Set([
+        ...state.departments.flatMap(d => d.dris || []),
+        ...state.reports.map(r => r.dri).filter(Boolean)
+      ])];
+      driSel.innerHTML = `<option value="">All DRIs</option>` + allDris.map(name => `<option value="${name}">${name}</option>`).join('');
+      if (curDri) driSel.value = curDri;
+    }
+
+    function renderAdminReports() {
+      const fDept = document.getElementById('admFltDept').value;
+      const fDri = document.getElementById('admFltDRI').value;
+      const fDate = document.getElementById('admFltDate').value;
+      const fStatus = document.getElementById('admFltStatus').value;
+      const q = (document.getElementById('admFltSearch').value || '').toLowerCase();
+
+      const filtered = state.reports.filter(r => {
+        if (fDept && r.deptId !== fDept) return false;
+        if (fDri && r.dri !== fDri) return false;
+        if (fDate && r.date !== fDate) return false;
+        if (fStatus && r.reviewStatus !== fStatus) return false;
+        if (q && !JSON.stringify(r).toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const list = document.getElementById('adminReportsList');
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">No reports match the selected filters.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(r => {
+        const pillClass = r.reviewStatus === 'Approved'
+          ? 'bg-emerald-100 text-emerald-700'
+          : (r.reviewStatus === 'Revision Needed' ? 'bg-orange-100 text-orange-700' : 'bg-amber-100 text-amber-700');
+
+        const majorHtml = (r.majorEntries || []).map((entry, i) => `
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1">
+            <div class="font-bold text-indigo-700">Major Work #${i + 1}</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1">
+              ${Object.entries(entry).map(([k, v]) => `<div><span class="text-slate-500">${k}:</span> <strong class="text-slate-800">${v || '—'}</strong></div>`).join('')}
+            </div>
+          </div>
+        `).join('');
+
+        return `
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-mono text-xs text-slate-400 font-bold">${r.id}</span>
+                  <h3 class="font-bold text-slate-900">${r.deptName} &bull; ${r.subTeam}</h3>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${pillClass}">${r.reviewStatus}</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">${r.date} &bull; ${r.shift} Shift &bull; By <strong>${r.userName}</strong> (${r.userId}) &bull; DRI: <strong class="text-indigo-700">${r.dri || 'Not Assigned'}</strong></p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5">
+              ${r.commonWorks.map(cw => `
+                <span class="text-[11px] font-semibold px-2 py-1 rounded-lg border ${cw.status === 'Completed' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : (cw.status === 'Follow-up' ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-slate-100 border-slate-200 text-slate-600')}">
+                  ${cw.status === 'Completed' ? '✅' : (cw.status === 'Follow-up' ? '⏳' : '➖')} ${cw.task}
+                </span>
+              `).join('')}
+            </div>
+
+            <div class="space-y-2">${majorHtml}</div>
+
+            ${(r.finalSummary && r.finalSummary.length) ? `
+              <div class="bg-rose-50/70 border border-rose-200 rounded-xl p-3 text-xs space-y-1.5">
+                <div class="font-bold text-rose-800 flex items-center justify-between">
+                  <span>Final Shift Summary (Yes/No Checks)</span>
+                  <span class="text-indigo-700">Total Major Works: ${(r.majorEntries || []).length}</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  ${r.finalSummary.map(fs => `
+                    <div class="bg-white border border-rose-100 rounded-lg px-2.5 py-1.5">
+                      <span class="text-slate-600">${fs.question}:</span>
+                      <strong class="${fs.answer === 'Yes' ? 'text-rose-600' : 'text-emerald-700'} ml-1">${fs.answer}</strong>
+                      ${fs.answer === 'Yes' && fs.remark ? `<div class="text-[11px] text-slate-700 mt-0.5 italic">Remark: ${fs.remark}</div>` : ''}
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
+              <input type="text" id="admRem_${r.id}" value="${(r.reviewRemark || '').replace(/"/g, '&quot;')}" placeholder="Review remark (required for Revision Needed)..." class="flex-1 min-w-[200px] text-xs rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button onclick="reviewReport('${r.id}', 'Approved')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">Approve</button>
+              <button onclick="reviewReport('${r.id}', 'Revision Needed')" class="bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">Request Revision</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function exportReportsCSV(dailyOnly = false) {
+      const selectedDate = document.getElementById('admFltDate').value;
+      const targetDate = dailyOnly ? (selectedDate || todayISO()) : '';
+      const dataToExport = targetDate
+        ? state.reports.filter(r => r.date === targetDate)
+        : state.reports;
+
+      if (dataToExport.length === 0) {
+        toast(`No reports found for ${targetDate || 'export'}.`);
+        return;
+      }
+
+      const headers = [
+        'Date',
+        'Shift',
+        'Department',
+        'Sub-Team',
+        'Staff Name',
+        'Staff ID',
+        'Selected DRI',
+        'Common Works Summary',
+        'Major Works Count',
+        'Major Works Details',
+        'Final Yes/No Checks & Remarks',
+        'Status',
+        'Approval Remarks'
+      ];
+
+      const rows = dataToExport.map(r => {
+        const cwSummary = (r.commonWorks || []).map(c => `${c.task}: ${c.status}`).join(' | ');
+        const mjCount = (r.majorEntries || []).length;
+        const mjDetails = (r.majorEntries || []).map((m, i) => {
+          const pairs = Object.entries(m).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`).join('; ');
+          return `[#${i + 1}] ${pairs}`;
+        }).join(' || ');
+        const fsSummary = (r.finalSummary || []).map(fs => {
+          return `${fs.question}: ${fs.answer}${fs.answer === 'Yes' && fs.remark ? ' - ' + fs.remark : ''}`;
+        }).join(' | ');
+
+        return [
+          r.date,
+          r.shift,
+          r.deptName,
+          r.subTeam,
+          r.userName,
+          r.userId,
+          r.dri || '',
+          cwSummary,
+          mjCount,
+          mjDetails,
+          fsSummary,
+          r.reviewStatus,
+          r.reviewRemark || ''
+        ];
+      });
+
+      const csv = '\uFEFF' + [headers.join(','), ...rows.map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = dailyOnly ? `shiftsync-daily-${targetDate}.csv` : `shiftsync-all-reports-${todayISO()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast(dailyOnly ? `Daily report (${targetDate}) exported!` : 'All reports exported to CSV/Excel!');
+    }
+
+    function reviewReport(id, status) {
+      const r = state.reports.find(x => x.id === id);
+      if (!r) return;
+      const remark = document.getElementById(`admRem_${id}`).value.trim();
+      if (status === 'Revision Needed' && !remark) return toast('Please enter a remark explaining the correction.');
+      r.reviewStatus = status;
+      r.reviewRemark = remark;
+      saveState();
+      renderAdminReports();
+      toast(`Report marked as ${status}.`);
+    }
+
+    // =====================================================================
+    // USER PORTAL
+    // =====================================================================
+    function getUserDept() {
+      return state.departments.find(d => d.id === currentUser.deptId) || state.departments[0];
+    }
+
+    function initUserPortal() {
+      const dept = getUserDept();
+      document.getElementById('usrHeaderName').textContent = currentUser.name;
+      document.getElementById('usrHeaderId').textContent = currentUser.id;
+      document.getElementById('usrHeaderDept').textContent = dept.name;
+      document.getElementById('uDate').value = todayISO();
+      document.getElementById('leaveDate').value = todayISO();
+      document.getElementById('uSubTeam').innerHTML = dept.subTeams.map(st => `<option value="${st}">${st}</option>`).join('');
+      const driList = dept.dris && dept.dris.length ? dept.dris : ['Shift DRI (DRI-01)'];
+      document.getElementById('uDRI').innerHTML = `<option value="">-- Select DRI --</option>` + driList.map(d => `<option value="${d}">${d}</option>`).join('');
+
+      updateUserAlerts();
+      renderUserCommonWorks();
+      document.getElementById('uMajorWorksContainer').innerHTML = '';
+      addMajorWorkEntryCard();
+      renderUserFinalSummary();
+      switchUserTab('report');
+    }
+
+    function updateUserAlerts() {
+      const overdue = isUserOverdue24h(currentUser);
+      document.getElementById('usr24hAlert').classList.toggle('hidden', !overdue);
+      const revs = state.reports.filter(r => r.userId === currentUser.id && r.reviewStatus === 'Revision Needed').length;
+      const b = document.getElementById('usrRevBadge');
+      b.textContent = revs;
+      b.classList.toggle('hidden', revs === 0);
+    }
+
+    function switchUserTab(tab) {
+      document.querySelectorAll('.utab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`utab-${tab}`).classList.remove('hidden');
+      document.querySelectorAll('.utab-btn').forEach(btn => {
+        const active = btn.dataset.utab === tab;
+        btn.className = 'utab-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition ' +
+          (active ? 'bg-emerald-600 text-white shadow-sm' : 'text-emerald-100 hover:text-white hover:bg-emerald-800');
+      });
+      if (tab === 'history') renderUserHistory();
+      lucide.createIcons();
+    }
+
+    function renderUserCommonWorks(existing = null) {
+      const dept = getUserDept();
+      document.getElementById('uCommonWorksContainer').innerHTML = dept.commonWorks.map((task, idx) => {
+        const prev = existing ? existing.find(x => x.task === task)?.status : 'Completed';
+        const val = prev || 'Completed';
+        return `
+          <div class="bg-white border border-slate-200 rounded-xl p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span class="text-xs font-medium text-slate-800">${idx + 1}. ${task}</span>
+            <div class="flex items-center gap-1 shrink-0" data-u-cw-idx="${idx}" data-u-cw-task="${task.replace(/"/g, '&quot;')}">
+              ${['Completed', 'Follow-up', 'N/A'].map(st => `
+                <label class="cursor-pointer">
+                  <input type="radio" name="ucw_${idx}" value="${st}" ${val === st ? 'checked' : ''} class="peer sr-only" />
+                  <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 text-slate-600 transition
+                    ${st === 'Completed' ? 'peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600' : ''}
+                    ${st === 'Follow-up' ? 'peer-checked:bg-amber-500 peer-checked:text-white peer-checked:border-amber-500' : ''}
+                    ${st === 'N/A' ? 'peer-checked:bg-slate-600 peer-checked:text-white peer-checked:border-slate-600' : ''}
+                  ">${st}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addMajorWorkEntryCard(prefill = null) {
+      const dept = getUserDept();
+      const container = document.getElementById('uMajorWorksContainer');
+      const idx = container.children.length + 1;
+      const card = document.createElement('div');
+      card.className = 'u-major-card bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3';
+
+      const fieldsHtml = dept.majorQuestions.map(q => {
+        const val = prefill && prefill[q.label] !== undefined ? prefill[q.label] : '';
+        let input = '';
+        if (q.type === 'Textarea') {
+          input = `<textarea data-qlabel="${q.label.replace(/"/g, '&quot;')}" rows="2" class="q-input w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-indigo-500">${val}</textarea>`;
+        } else if (q.type === 'Date/Time') {
+          input = `<input type="datetime-local" data-qlabel="${q.label.replace(/"/g, '&quot;')}" value="${val}" class="q-input w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-indigo-500" />`;
+        } else if (q.type === 'Number') {
+          input = `<input type="number" data-qlabel="${q.label.replace(/"/g, '&quot;')}" value="${val}" class="q-input w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-indigo-500" />`;
+        } else if (q.type === 'Dropdown') {
+          input = `<select data-qlabel="${q.label.replace(/"/g, '&quot;')}" class="q-input w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="">-- Select --</option>
+            ${q.options.map(o => `<option value="${o}" ${val === o ? 'selected' : ''}>${o}</option>`).join('')}
+          </select>`;
+        } else if (q.type === 'Yes/No') {
+          input = `<select data-qlabel="${q.label.replace(/"/g, '&quot;')}" class="q-input w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="">-- Select --</option>
+            <option value="Yes" ${val === 'Yes' ? 'selected' : ''}>Yes</option>
+            <option value="No" ${val === 'No' ? 'selected' : ''}>No</option>
+          </select>`;
+        } else {
+          input = `<input type="text" data-qlabel="${q.label.replace(/"/g, '&quot;')}" value="${val}" class="q-input w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-indigo-500" />`;
+        }
+        return `<div><label class="block text-[11px] font-semibold text-slate-700 mb-1">${q.label}</label>${input}</div>`;
+      }).join('');
+
+      card.innerHTML = `
+        <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+          <span class="text-xs font-bold text-indigo-700">Major Work Entry #${idx}</span>
+          ${idx > 1 ? `<button type="button" onclick="this.closest('.u-major-card').remove(); updateMajorWorkCount();" class="text-xs font-semibold text-rose-500 hover:underline">Remove</button>` : ''}
+        </div>
+        <div class="space-y-3">${fieldsHtml}</div>
+      `;
+      container.appendChild(card);
+      updateMajorWorkCount();
+    }
+
+    function updateMajorWorkCount() {
+      const cnt = document.querySelectorAll('#uMajorWorksContainer .u-major-card').length;
+      const el = document.getElementById('uMajorWorkCount');
+      if (el) el.textContent = cnt;
+    }
+
+    function renderUserFinalSummary(existing = null) {
+      const dept = getUserDept();
+      const checks = dept.summaryQuestions || defaultSummaryQuestions();
+      const container = document.getElementById('uFinalSummaryContainer');
+      container.innerHTML = checks.map((q, idx) => {
+        const prev = existing ? existing.find(x => x.question === q) : null;
+        const ans = prev ? prev.answer : 'No';
+        const rem = prev ? (prev.remark || '') : '';
+        return `
+          <div class="bg-white border border-rose-100 rounded-xl p-3 space-y-2" data-fs-idx="${idx}" data-fs-q="${q.replace(/"/g, '&quot;')}">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-slate-800">${idx + 1}. ${q}</span>
+              <div class="flex items-center gap-1.5">
+                <label class="cursor-pointer">
+                  <input type="radio" name="ufs_${idx}" value="Yes" ${ans === 'Yes' ? 'checked' : ''} onchange="toggleFsRemark(${idx}, true)" class="peer sr-only" />
+                  <span class="px-3 py-1 rounded-lg text-[11px] font-bold border border-slate-200 text-slate-600 peer-checked:bg-rose-600 peer-checked:text-white peer-checked:border-rose-600 transition">Yes</span>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="ufs_${idx}" value="No" ${ans === 'No' ? 'checked' : ''} onchange="toggleFsRemark(${idx}, false)" class="peer sr-only" />
+                  <span class="px-3 py-1 rounded-lg text-[11px] font-bold border border-slate-200 text-slate-600 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">No</span>
+                </label>
+              </div>
+            </div>
+            <div id="ufs_rem_wrap_${idx}" class="${ans === 'Yes' ? '' : 'hidden'}">
+              <input type="text" id="ufs_rem_${idx}" value="${rem.replace(/"/g, '&quot;')}" ${ans === 'Yes' ? 'required' : ''} placeholder="Enter details / remarks for this Yes response..." class="w-full rounded-xl border border-rose-300 bg-rose-50/40 px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleFsRemark(idx, show) {
+      const wrap = document.getElementById(`ufs_rem_wrap_${idx}`);
+      const inp = document.getElementById(`ufs_rem_${idx}`);
+      wrap.classList.toggle('hidden', !show);
+      inp.required = show;
+      if (!show) inp.value = '';
+    }
+
+    function buildWhatsAppSummary(r) {
+      const dept = state.departments.find(d => d.id === r.deptId);
+      const allowedLabels = dept
+        ? dept.majorQuestions.filter(q => q.showInWA).map(q => q.label)
+        : ['Start Date & Time', 'What Work Done?', 'Status'];
+
+      // Common Works: concise single-line summary
+      const followUps = (r.commonWorks || []).filter(c => c.status === 'Follow-up');
+      const cwText = followUps.length === 0
+        ? '✅ All common works completed'
+        : `✅ All common works completed except ${followUps.length} follow-up:\n` +
+          followUps.map(c => `  ⏳ ${c.task}`).join('\n');
+
+      // Major Works: only show Admin-selected fields (clean time format, no extra questions)
+      const mjText = (r.majorEntries || []).map((m, i) => {
+        const lines = Object.entries(m)
+          .filter(([k, v]) => v && allowedLabels.includes(k))
+          .map(([k, v]) => {
+            // Format datetime-local (e.g. 2026-12-31T09:15) to just time (09:15)
+            const displayVal = (k.toLowerCase().includes('time') && v.includes('T')) ? v.split('T')[1] : v;
+            const label = k.toLowerCase().includes('time') ? 'Time' : k;
+            return `  • ${label}: ${displayVal}`;
+          })
+          .join('\n');
+        return `🛠️ *Major Work #${i + 1}*\n${lines || '  • Done'}`;
+      }).join('\n\n');
+
+      // Final Shift Summary: concise status
+      const yesFlags = (r.finalSummary || []).filter(fs => fs.answer === 'Yes');
+      const fsText = yesFlags.length === 0
+        ? '🟢 No breakdowns / incidents / pending alerts'
+        : yesFlags.map(fs => `🔴 ${fs.question}: *Yes*${fs.remark ? ` (${fs.remark})` : ''}`).join('\n');
+
+      return `📋 *SHIFTSYNC HANDOVER*\n━━━━━━━━━━━━━━━━\n📅 ${r.date} | ⏰ ${r.shift} Shift\n🗂️ ${r.deptName} — ${r.subTeam}\n👷 Staff: ${r.userName}\n\n*Common Works:*\n${cwText}\n\n${mjText}\n\n*Summary:*\n${fsText}`;
+    }
+
+    function handleUserReportSubmit(e) {
+      e.preventDefault();
+      const dept = getUserDept();
+      const editId = document.getElementById('usrEditReportId').value;
+      const commonWorks = [];
+      document.querySelectorAll('#uCommonWorksContainer [data-u-cw-idx]').forEach(div => {
+        const i = div.dataset.uCwIdx;
+        const checked = document.querySelector(`input[name="ucw_${i}"]:checked`);
+        commonWorks.push({ task: div.dataset.uCwTask, status: checked ? checked.value : 'Completed' });
+      });
+
+      const majorEntries = [];
+      document.querySelectorAll('#uMajorWorksContainer .u-major-card').forEach(card => {
+        const entry = {};
+        card.querySelectorAll('.q-input').forEach(inp => {
+          entry[inp.dataset.qlabel] = inp.value.trim();
+        });
+        majorEntries.push(entry);
+      });
+
+      const finalSummary = [];
+      document.querySelectorAll('#uFinalSummaryContainer [data-fs-idx]').forEach(div => {
+        const i = div.dataset.fsIdx;
+        const checked = document.querySelector(`input[name="ufs_${i}"]:checked`);
+        const ans = checked ? checked.value : 'No';
+        const rem = ans === 'Yes' ? (document.getElementById(`ufs_rem_${i}`).value.trim()) : '';
+        finalSummary.push({ question: div.dataset.fsQ, answer: ans, remark: rem });
+      });
+
+      const payload = {
+        date: document.getElementById('uDate').value,
+        shift: document.getElementById('uShift').value,
+        deptId: dept.id,
+        deptName: dept.name,
+        subTeam: document.getElementById('uSubTeam').value,
+        dri: document.getElementById('uDRI').value,
+        userId: currentUser.id,
+        userName: currentUser.name,
+        createdAt: Date.now(),
+        commonWorks,
+        majorEntries,
+        finalSummary,
+        reviewStatus: 'Pending',
+        reviewRemark: ''
+      };
+
+      if (editId) {
+        const idx = state.reports.findIndex(r => r.id === editId);
+        if (idx !== -1) state.reports[idx] = { ...state.reports[idx], ...payload };
+        cancelUserEdit();
+        toast('Report updated & resubmitted!');
+      } else {
+        payload.id = 'RPT-' + Math.floor(1000 + Math.random() * 9000);
+        state.reports.unshift(payload);
+        toast('Report submitted successfully!');
+      }
+
+      currentUser.lastReportAt = Date.now();
+      currentUser.todayStatus = 'Active';
+      saveState();
+      updateUserAlerts();
+      document.getElementById('uWhatsAppPreview').textContent = buildWhatsAppSummary(payload);
+    }
+
+    function handleUserLeaveSubmit(e) {
+      e.preventDefault();
+      const date = document.getElementById('leaveDate').value;
+      const type = document.getElementById('leaveType').value;
+      const reason = document.getElementById('leaveReason').value.trim();
+      state.leaveLogs.unshift({ id: 'LV-' + Date.now(), userId: currentUser.id, userName: currentUser.name, date, type, reason });
+      currentUser.todayStatus = type;
+      saveState();
+      updateUserAlerts();
+      document.getElementById('leaveReason').value = '';
+      toast(`Marked as ${type} for ${date}. 24h alert cleared!`);
+    }
+
+    function renderUserHistory() {
+      const list = document.getElementById('usrHistoryList');
+      const myReports = state.reports.filter(r => r.userId === currentUser.id);
+      const myLeaves = state.leaveLogs.filter(l => l.userId === currentUser.id);
+
+      let html = '';
+      myLeaves.forEach(l => {
+        html += `<div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3.5 text-xs flex items-center justify-between">
+          <div><strong>${l.type}</strong> marked for ${l.date} ${l.reason ? '— ' + l.reason : ''}</div>
+          <span class="font-bold text-indigo-700">Alert Silenced</span>
+        </div>`;
+      });
+
+      if (myReports.length === 0 && myLeaves.length === 0) {
+        list.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">No shift reports submitted yet.</div>`;
+        return;
+      }
+
+      html += myReports.map(r => `
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-mono text-xs font-bold text-slate-400">${r.id}</span>
+              <span class="font-bold text-slate-900 ml-1">${r.date} • ${r.shift} Shift (${r.subTeam})</span>
+            </div>
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${r.reviewStatus === 'Approved' ? 'bg-emerald-100 text-emerald-700' : (r.reviewStatus === 'Revision Needed' ? 'bg-orange-100 text-orange-700' : 'bg-amber-100 text-amber-700')}">${r.reviewStatus}</span>
+          </div>
+          ${r.reviewRemark ? `<p class="text-xs bg-orange-50 border border-orange-200 text-orange-900 rounded-xl p-2.5"><strong>Admin/DRI Remark:</strong> ${r.reviewRemark}</p>` : ''}
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button onclick="copyText(buildWhatsAppSummary(state.reports.find(x=>x.id==='${r.id}')), 'WhatsApp message copied!')" class="text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg border border-emerald-200">Copy WhatsApp</button>
+            ${r.reviewStatus === 'Revision Needed' ? `<button onclick="editUserReport('${r.id}')" class="text-xs font-bold text-white bg-orange-500 hover:bg-orange-600 px-3 py-1.5 rounded-lg">Edit & Resubmit</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+
+      list.innerHTML = html;
+    }
+
+    function editUserReport(id) {
+      const r = state.reports.find(x => x.id === id);
+      if (!r) return;
+      document.getElementById('usrEditReportId').value = r.id;
+      document.getElementById('usrFormHeading').textContent = `Edit & Resubmit Report (${r.id})`;
+      document.getElementById('usrCancelEditBtn').classList.remove('hidden');
+      document.getElementById('uDate').value = r.date;
+      document.getElementById('uShift').value = r.shift;
+      document.getElementById('uSubTeam').value = r.subTeam;
+      document.getElementById('uDRI').value = r.dri || '';
+      renderUserCommonWorks(r.commonWorks);
+      document.getElementById('uMajorWorksContainer').innerHTML = '';
+      (r.majorEntries || []).forEach(entry => addMajorWorkEntryCard(entry));
+      renderUserFinalSummary(r.finalSummary || null);
+      switchUserTab('report');
+    }
+
+    function cancelUserEdit() {
+      document.getElementById('usrEditReportId').value = '';
+      document.getElementById('usrFormHeading').textContent = 'Submit Daily Shift Report';
+      document.getElementById('usrCancelEditBtn').classList.add('hidden');
+      document.getElementById('uDRI').value = '';
+      renderUserCommonWorks();
+      document.getElementById('uMajorWorksContainer').innerHTML = '';
+      addMajorWorkEntryCard();
+      renderUserFinalSummary();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      showView('view-landing');
+    });
+  </script>
+</body>
+</html>
