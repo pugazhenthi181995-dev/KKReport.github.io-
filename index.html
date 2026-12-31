@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
   <title>ShiftSync — Industrial Shift Handover & Daily Report Platform</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -109,22 +110,23 @@
       <!-- Admin Auth Body -->
       <div id="authAdminBody" class="hidden space-y-4">
         <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-3.5 text-xs text-indigo-800">
-          <strong>Company:</strong> Apex Facility Services<br />
-          <strong>Team Code:</strong> <span class="font-mono font-bold">APX-4821</span>
+          <strong>Company:</strong> <span id="authCompanyName">Apex Facility Services</span><br />
+          <strong>Team Code:</strong> <span id="authTeamCode" class="font-mono font-bold">APX-4821</span>
         </div>
         <div class="space-y-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Admin Email</label>
-            <input type="email" id="adminEmailInput" value="admin@apexfacilities.com" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Admin Email *</label>
+            <input type="email" id="adminEmailInput" required placeholder="Enter registered admin email" autocomplete="email" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
-            <input type="password" id="adminPassInput" value="admin123" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Password *</label>
+            <input type="password" id="adminPassInput" required placeholder="Enter admin password" autocomplete="current-password" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
         </div>
         <button onclick="loginAsAdmin()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-sm transition flex items-center justify-center gap-2 shadow-md shadow-indigo-600/20">
-          <i data-lucide="log-in" class="w-4 h-4"></i> Enter as Admin
+          <i data-lucide="log-in" class="w-4 h-4"></i> Sign In as Admin
         </button>
+        <p id="authAdminError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
       </div>
 
       <!-- User Auth Body -->
@@ -139,19 +141,20 @@
           </button>
         </div>
 
-        <!-- Existing Approved User Login -->
+        <!-- Existing Approved User Login (Strict Email + Password) -->
         <div id="userLoginPane" class="space-y-3">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Registered Email ID *</label>
-            <input type="email" id="userEmailInput" required placeholder="ravi@apexfacilities.com" value="ravi@apexfacilities.com" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+            <input type="email" id="userEmailInput" required placeholder="Enter your email ID" autocomplete="email" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Select Staff Member</label>
-            <select id="approvedUserSelect" onchange="syncSelectedUserEmail()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white outline-none focus:ring-2 focus:ring-emerald-500"></select>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Password *</label>
+            <input type="password" id="userPassInput" required placeholder="Enter your password" autocomplete="current-password" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
           <button onclick="loginAsUser()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm transition flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20">
-            <i data-lucide="log-in" class="w-4 h-4"></i> Enter User Portal
+            <i data-lucide="log-in" class="w-4 h-4"></i> Sign In to User Portal
           </button>
+          <p id="authUserError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
         </div>
 
         <!-- Request to Join Form -->
@@ -162,7 +165,11 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Email ID (Mandatory) *</label>
-            <input type="email" id="joinEmail" required placeholder="karthik@apexfacilities.com" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+            <input type="email" id="joinEmail" required placeholder="karthik@company.com" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Create Password *</label>
+            <input type="password" id="joinPassword" required minlength="6" placeholder="Min 6 characters" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
           <div class="grid grid-cols-2 gap-2.5">
             <div>
@@ -539,7 +546,13 @@
 
               <!-- Section A: Common Works -->
               <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5">
-                <h3 class="text-sm font-bold text-slate-900">Section A: Common Works (Routine Checklist)</h3>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="text-sm font-bold text-slate-900">Section A: Common Works (Routine Checklist)</h3>
+                  <div class="flex items-center gap-1.5">
+                    <input type="text" id="uExtraWorkInput" placeholder="Add extra work for today..." class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs outline-none focus:ring-2 focus:ring-emerald-500" />
+                    <button type="button" onclick="addUserExtraWork()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-2.5 py-1 rounded-lg transition">+ Add</button>
+                  </div>
+                </div>
                 <div id="uCommonWorksContainer" class="space-y-2"></div>
               </div>
 
@@ -692,7 +705,17 @@
   </div> <!-- /#appShell -->
 
   <script>
-    const STORAGE_KEY = 'shiftsync_v2_data';
+    const STORAGE_KEY = 'shiftsync_v3_data';
+
+    function hashPassword(str) {
+      // Lightweight client-side hash for local/GitHub Pages auth (not a replacement for backend JWT auth)
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(16);
+    }
 
     function todayISO() {
       return new Date().toISOString().split('T')[0];
@@ -731,6 +754,10 @@
       return {
         companyName: 'Apex Facility Services',
         teamCode: 'APX-4821',
+        adminAccount: {
+          email: 'admin@apexfacilities.com',
+          passwordHash: hashPassword('Admin@123')
+        },
         departments: [
           {
             id: 'dept-elec',
@@ -773,15 +800,12 @@
           }
         ],
         users: [
-          { id: 'EMP-101', name: 'Ravi Kumar', email: 'ravi@apexfacilities.com', phone: '98401-11223', deptId: 'dept-elec', todayStatus: 'Active', lastReportAt: Date.now() - 3 * 3600 * 1000 },
-          { id: 'EMP-102', name: 'Priya S', email: 'priya@apexfacilities.com', phone: '98402-44556', deptId: 'dept-hk', todayStatus: 'Active', lastReportAt: Date.now() - 30 * 3600 * 1000 },
-          { id: 'EMP-103', name: 'Suresh M', email: 'suresh@apexfacilities.com', phone: '98403-77889', deptId: 'dept-mech', todayStatus: 'Active', lastReportAt: Date.now() - 28 * 3600 * 1000 }
+          { id: 'EMP-101', name: 'Ravi Kumar', email: 'ravi@apexfacilities.com', passwordHash: hashPassword('Ravi@123'), phone: '98401-11223', deptId: 'dept-elec', todayStatus: 'Active', lastReportAt: Date.now() - 3 * 3600 * 1000 },
+          { id: 'EMP-102', name: 'Priya S', email: 'priya@apexfacilities.com', passwordHash: hashPassword('Priya@123'), phone: '98402-44556', deptId: 'dept-hk', todayStatus: 'Active', lastReportAt: Date.now() - 30 * 3600 * 1000 },
+          { id: 'EMP-103', name: 'Suresh M', email: 'suresh@apexfacilities.com', passwordHash: hashPassword('Suresh@123'), phone: '98403-77889', deptId: 'dept-mech', todayStatus: 'Active', lastReportAt: Date.now() - 28 * 3600 * 1000 }
         ],
         joinRequests: [
-          { id: 'JR-1', name: 'Deepak V', email: 'deepak@apexfacilities.com', empId: 'EMP-205', phone: '97910-55667', code: 'APX-4821', deptId: 'dept-elec' }
-        ],
-        joinRequests: [
-          { id: 'JR-1', name: 'Deepak V', empId: 'EMP-205', phone: '97910-55667', code: 'APX-4821', deptId: 'dept-elec' }
+          { id: 'JR-1', name: 'Deepak V', email: 'deepak@apexfacilities.com', passwordHash: hashPassword('Deepak@123'), empId: 'EMP-205', phone: '97910-55667', code: 'APX-4821', deptId: 'dept-elec' }
         ],
         leaveLogs: [],
         reports: [
@@ -997,6 +1021,17 @@
       document.getElementById('authAdminBody').classList.toggle('hidden', mode !== 'admin');
       document.getElementById('authUserBody').classList.toggle('hidden', mode !== 'user');
       document.getElementById('authModalTitle').textContent = mode === 'admin' ? 'Admin Sign In' : 'User Sign In';
+      document.getElementById('authCompanyName').textContent = state.companyName;
+      document.getElementById('authTeamCode').textContent = state.teamCode;
+
+      // Clear inputs & errors so nothing auto-logs in
+      document.getElementById('adminEmailInput').value = '';
+      document.getElementById('adminPassInput').value = '';
+      document.getElementById('userEmailInput').value = '';
+      document.getElementById('userPassInput').value = '';
+      document.getElementById('authAdminError').classList.add('hidden');
+      document.getElementById('authUserError').classList.add('hidden');
+
       if (mode === 'user') {
         populateUserAuthDropdowns();
         switchUserAuthTab('login');
@@ -1021,29 +1056,25 @@
     }
 
     function populateUserAuthDropdowns() {
-      const sel = document.getElementById('approvedUserSelect');
-      sel.innerHTML = state.users.map(u => {
-        const d = state.departments.find(x => x.id === u.deptId);
-        return `<option value="${u.id}">${u.name} (${u.id}) — ${d ? d.name : 'Unassigned'}</option>`;
-      }).join('');
       const dSel = document.getElementById('joinDeptSelect');
       dSel.innerHTML = state.departments.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
-      syncSelectedUserEmail();
     }
 
-    function syncSelectedUserEmail() {
-      const uid = document.getElementById('approvedUserSelect').value;
-      const u = state.users.find(x => x.id === uid);
-      if (u && u.email) {
-        document.getElementById('userEmailInput').value = u.email;
-      }
+    function showAuthError(elId, msg) {
+      const el = document.getElementById(elId);
+      el.textContent = msg;
+      el.classList.remove('hidden');
     }
 
     function loginAsAdmin() {
-      const email = document.getElementById('adminEmailInput').value.trim();
-      if (!email || !email.includes('@')) {
-        toast('Admin Email ID is mandatory!');
-        return;
+      const email = document.getElementById('adminEmailInput').value.trim().toLowerCase();
+      const pass = document.getElementById('adminPassInput').value;
+      if (!email || !pass) {
+        return showAuthError('authAdminError', 'Please enter both Admin Email and Password.');
+      }
+      const admin = state.adminAccount;
+      if (!admin || admin.email.toLowerCase() !== email || admin.passwordHash !== hashPassword(pass)) {
+        return showAuthError('authAdminError', 'Invalid Admin Email or Password.');
       }
       closeAuthModal();
       showView('view-admin');
@@ -1053,15 +1084,16 @@
     }
 
     function loginAsUser() {
-      const email = document.getElementById('userEmailInput').value.trim();
-      if (!email || !email.includes('@')) {
-        toast('User Email ID is mandatory!');
-        return;
+      const email = document.getElementById('userEmailInput').value.trim().toLowerCase();
+      const pass = document.getElementById('userPassInput').value;
+      if (!email || !pass) {
+        return showAuthError('authUserError', 'Please enter your registered Email ID and Password.');
       }
-      const uid = document.getElementById('approvedUserSelect').value;
-      currentUser = state.users.find(u => u.id === uid);
-      if (!currentUser) return;
-      if (!currentUser.email) currentUser.email = email;
+      const found = state.users.find(u => (u.email || '').toLowerCase() === email);
+      if (!found || found.passwordHash !== hashPassword(pass)) {
+        return showAuthError('authUserError', 'Invalid credentials or account not yet approved by Admin.');
+      }
+      currentUser = found;
       closeAuthModal();
       showView('view-user');
       initUserPortal();
@@ -1080,10 +1112,13 @@
         toast(`Invalid Team Code! Use ${state.teamCode}`);
         return;
       }
+      const email = document.getElementById('joinEmail').value.trim().toLowerCase();
+      const pwd = document.getElementById('joinPassword').value;
       state.joinRequests.unshift({
         id: 'JR-' + Date.now(),
         name: document.getElementById('joinName').value.trim(),
-        email: document.getElementById('joinEmail').value.trim(),
+        email,
+        passwordHash: hashPassword(pwd),
         empId: document.getElementById('joinEmpId').value.trim(),
         phone: document.getElementById('joinPhone').value.trim(),
         code,
@@ -1418,7 +1453,8 @@
         state.users.push({
           id: jr.empId,
           name: jr.name,
-          email: jr.email || '',
+          email: (jr.email || '').toLowerCase(),
+          passwordHash: jr.passwordHash || hashPassword('User@123'),
           phone: jr.phone,
           deptId: jr.deptId,
           todayStatus: 'Active',
@@ -1656,16 +1692,18 @@
       b.classList.toggle('hidden', revs === 0);
     }
 
-    function switchUserTab(tab) {
-      document.querySelectorAll('.utab-panel').forEach(p => p.classList.add('hidden'));
-      document.getElementById(`utab-${tab}`).classList.remove('hidden');
-      document.querySelectorAll('.utab-btn').forEach(btn => {
-        const active = btn.dataset.utab === tab;
-        btn.className = 'utab-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition ' +
-          (active ? 'bg-emerald-600 text-white shadow-sm' : 'text-emerald-100 hover:text-white hover:bg-emerald-800');
-      });
-      if (tab === 'history') renderUserHistory();
-      lucide.createIcons();
+    function addUserExtraWork() {
+      const inp = document.getElementById('uExtraWorkInput');
+      const task = inp.value.trim();
+      if (!task) return;
+      const dept = getUserDept();
+      if (!dept.commonWorks.includes(task)) {
+        dept.commonWorks.push(task);
+        saveState();
+      }
+      inp.value = '';
+      renderUserCommonWorks();
+      toast('Extra work added to checklist!');
     }
 
     function renderUserCommonWorks(existing = null) {
